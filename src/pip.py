@@ -109,41 +109,38 @@ class PIPDefense:
 def make_safe_name(s: str) -> str:
     return s.replace("/", "_")
 
-def load_or_train_svm(ds: Dataset, defense: PIPDefense, attack_config=None, file=None, victim=0):# AttackConfig):
+def load_or_train_svm(ds=None, defense=None, file=None, atk_folder=None):# AttackConfig):
     #here = (Path(__file__).parent / "svms").resolve()
     #filename = f"{here}/" + make_safe_name(f'svm_model_vlm_{defense.config.vlm_name.value}.joblib')
 
-    if file is not None:#Path(filename).exists():
+    if atk_folder is None:#Path(filename).exists():
         with open(file, 'rb') as f:
             clf = joblib.load(f)
     else:
         X, y = [], []
-        for sampled_idx, (img, lbl, tgt) in enumerate(ds):
-            if sampled_idx not in range(80,100):
-                continue
-            #for fatima...
-            """
-            sampled_image = ds.images[sampled_idx]#/255
+        for sampled_idx in range(len(ds)):
+
+            sampled_image = ds[sampled_idx][0]
             image_tensor = T.PILToTensor()(sampled_image)
             image_tensor = T.Resize((224,224))(image_tensor).float()
+
             if image_tensor.shape[0]==1:
-                #continue
                 image_tensor = T.PILToTensor()(Image.merge("RGB", (sampled_image, sampled_image, sampled_image)))
                 image_tensor = T.Resize((224,224))(image_tensor).float()
-            """
-            org_img, label, target = img,lbl,tgt#ds[i]
-            #org_img=image_tensor/255
-            adv_image = torch.load(relative_home + 'adversarial_data/adv_best_{}_0_{}_nips.pt'.format(sampled_idx, victim)).detach()/255#torch.load('cowboylivinglife/adv_{}_0_-1_50.pt'.format(sampled_idx))/255#adv_image/255
+
+            org_img=image_tensor/255
             org_attn = defense.get_attention(org_img).flatten().tolist()
+            adv_image = torch.load(relative_home + f'{atk_folder}/image_{sampled_idx}.pt').detach()/255
             adv_attn = defense.get_attention(adv_image).flatten().tolist()
             X.extend([org_attn, adv_attn])
             y.extend([0, 1])
 
-        clf = svm.SVC()
+        clf = svm.SVC(kernel="linear", C=10)
         clf.fit(X, y)
         # Save the model to a file
-        with open("pipsvm_zero_{}.joblib".format(victim), 'wb') as f:
+        with open(file, 'wb') as f:
             joblib.dump(clf, f)
+
     return clf
 
 

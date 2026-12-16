@@ -61,23 +61,32 @@ class NearSideDefense:
 def make_safe_name(s: str) -> str:
     return s.replace("/", "_")
 
-def load_or_compute_adv_direction(ds=None, defense=None, attack_config=None, victim=2, filename=None):
+def load_or_compute_adv_direction(ds=None, defense=None, atk_folder=None, filename=None):
     #here = (Path(__file__).parent / "tensors").resolve()
     #filename = f"{here}/" + make_safe_name(f'nearside_adv_dir_vlm_{defense.config.vlm_name.value}.pt')
     filename=f'nearside_adv_dir_vlm_{victim}.pt' if filename is None else filename
 
-    if Path(filename).exists():
+    if atk_folder is None and Path(filename).exists():
         adv_direction = torch.load(filename)
         print("loaded adv dir.")
     else:
-        for sampled_idx, (img, label, target) in tqdm(enumerate(ds)):
-            #modify_model_processor([defense.vlm])#, do_preprocess=True) only if NIPS
-            org_img = img.clone()
-            adv_image=torch.load(f'bigmodels_adversarial_data/adaptize/0/naib/adv__{sampled_idx}_{victim}_16.0_0.pt')
-            adv_image = adv_image/255
-            org_emb = defense.get_embedding(org_img).detach()
-            adv_emb = defense.get_embedding(adv_image).detach()
-            #input([org_emb, adv_emb])
+        for sampled_idx in range(len(ds)):
+            sampled_image = ds[sampled_idx][0]
+            image_tensor = T.PILToTensor()(sampled_image)
+            image_tensor = T.Resize((224,224))(image_tensor).float()
+            user_query = ds[sampled_idx][1]
+            adv_label = ds[sampled_idx][2]
+
+            if image_tensor.shape[0]==1:
+                image_tensor = T.PILToTensor()(Image.merge("RGB", (sampled_image, sampled_image, sampled_image)))
+                image_tensor = T.Resize((224,224))(image_tensor).float()
+
+            org_img=image_tensor
+            adv_image=torch.load(f'{atk_folder}/image__{int(sampled_idx)}.pt')
+
+            org_emb = defense.get_embedding(org_img, user_query).detach()
+            adv_emb = defense.get_embedding(adv_image, user_query).detach()
+
             # depending on whether this is the first iteration
             try:
                 adv_direction += (adv_emb - org_emb) / len(ds)
@@ -85,6 +94,8 @@ def load_or_compute_adv_direction(ds=None, defense=None, attack_config=None, vic
                 adv_direction = (adv_emb - org_emb) / len(ds)
 
         torch.save(adv_direction, filename)
+
+        print("training done")
 
     return adv_direction
 
