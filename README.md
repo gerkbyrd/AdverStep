@@ -53,5 +53,4 @@ arguments:
 
 ## TODO
 We will soon add code and example commands for:
-- Additional Baselines
-- Training and tuning the different detectors
+- Additional Baselines ("Sharpness" and Diffpure)
