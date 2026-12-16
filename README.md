@@ -11,6 +11,8 @@ directories:
 main files:
 - utils/transfer_attack_ms.py: implementation of our adaptive attacks and AdverStep
 - pip.py, nearside.py, mirrorcheck.py: implementation of our baseline detectors
+- adverstep.py: inference-only implementation of AdverStep
+- TuneDetectors.ipynb: demo notebook showing the training/calibration process for AdverStep and the baseline detectors
 - attack_nips_ms.py: short script that launches adaptive attacks against AdverGait and the baselines against specific victim models on specific evaluation data. 
 - pipsvm_x.joblib, nearside_adv_dir_vlm_x.pt: pre-trained components to perform detection with PIP and Nearside
 - dsvq_lite.pkl, dsvq_test_lite.pkl: training and evaluation sets from the $VQA^2$ dataset, respectively.
